@@ -78,6 +78,7 @@ export default function OrderPizza() {
 
   const [cart, setCart] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [showDeliveryAnim, setShowDeliveryAnim] = useState(false);
 
   const generateRandomPizza = useCallback(() => {
@@ -153,14 +154,31 @@ export default function OrderPizza() {
       isFavorite,
       image: currentRecipe.image
     };
-    setCart((prev) => [...prev, newItem]);
+    setCart((prev) =>
+      editingId
+        ? prev.map((item) => (item.id === editingId ? { ...newItem, id: editingId } : item))
+        : [...prev, newItem]
+    );
+    setEditingId(null);
     setQty(1);
     setToppings([]);
     setComment('');
     setIsFavorite(false);
   };
 
+  const handleEditItem = (item) => {
+    setEditingId(item.id);
+    setPizzaType(item.pizzaType);
+    setSize(item.size);
+    setCrust(item.crust);
+    setQty(item.qty);
+    setToppings([...item.toppings]);
+    setComment(item.comment);
+    setIsFavorite(item.isFavorite);
+  };
+
   const handleRemoveFromCart = (id) => {
+    if (id === editingId) setEditingId(null);
     setCart((prev) => prev.filter((item) => item.id !== id));
   };
 
@@ -460,7 +478,7 @@ export default function OrderPizza() {
               className="add-to-cart-btn"
               onClick={handleAddToCart}
             >
-              + Ajouter au panier ({formatDT(currentPizzaSubtotal)}) 🛒
+              {editingId ? '✔ Enregistrer la modification' : '+ Ajouter au panier'} ({formatDT(currentPizzaSubtotal)}) 🛒
             </button>
 
             {cart.length > 0 && (
@@ -485,6 +503,14 @@ export default function OrderPizza() {
                       <button
                         type="button"
                         className="remove-cart-btn"
+                        onClick={() => handleEditItem(item)}
+                        title="Modifier"
+                      >
+                        ✏️
+                      </button>
+                      <button
+                        type="button"
+                        className="remove-cart-btn"
                         onClick={() => handleRemoveFromCart(item.id)}
                         title="Retirer du panier"
                       >
@@ -506,7 +532,7 @@ export default function OrderPizza() {
               <strong>{formatDT(grandTotal)}</strong>
             </div>
 
-            <button type="submit" className="confirm-order-btn" disabled={submitting}>
+            <button type="submit" className="confirm-order-btn" disabled={submitting || editingId !== null}>
               {submitting
                 ? 'Validation...'
                 : cart.length > 0

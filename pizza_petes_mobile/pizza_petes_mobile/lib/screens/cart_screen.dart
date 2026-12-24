@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import 'order_screen.dart';
 
 class CartScreen extends StatefulWidget {
   final Map<String, int> cart;
@@ -47,6 +48,24 @@ class _CartScreenState extends State<CartScreen> {
       }
     });
     widget.onCartUpdated();
+  }
+
+  // Rouvre le configurateur et remplace la pizza du panier
+  void _edit(String id) {
+    final index = widget.pizzas.indexWhere((p) => p['id'] == id);
+    final order = widget.pizzas[index]['order'] as Map<String, dynamic>;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OrderScreen(
+          prefill: {...order, 'editing': true},
+          onOrder: (pizza) {
+            setState(() => widget.pizzas[index] = {...pizza, 'id': id});
+            widget.onCartUpdated();
+          },
+        ),
+      ),
+    );
   }
 
   void _remove(String id) {
@@ -254,6 +273,12 @@ class _CartScreenState extends State<CartScreen> {
                                   color: const Color(0xFFC62828),
                                   onPressed: () => _increase(id),
                                 ),
+                                if (pizza['order'] != null)
+                                  IconButton(
+                                    icon: const Icon(Icons.edit_outlined),
+                                    tooltip: 'Modifier',
+                                    onPressed: () => _edit(id),
+                                  ),
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline),
                                   color: Colors.grey,

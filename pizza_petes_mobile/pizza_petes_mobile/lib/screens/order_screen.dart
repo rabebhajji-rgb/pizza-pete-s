@@ -132,6 +132,12 @@ class _OrderScreenState extends State<OrderScreen> {
       if (_methods.containsKey(mapped)) _method = mapped;
     }
 
+    final phone = p['phone'] as String?;
+    if (phone != null) _phoneController.text = phone;
+    final comment = p['comment'] as String?;
+    if (comment != null) _commentController.text = comment;
+    if (p['editing'] == true) _isFavorite = p['isFavorite'] == true;
+
     final qty = p['qty'];
     if (qty is int && qty > 0) _qty = qty;
 
@@ -211,6 +217,7 @@ class _OrderScreenState extends State<OrderScreen> {
         'totalPrice': _total,
         'isFavorite': _isFavorite,
         'phone': _method == 'Livraison' ? phone : null,
+        'comment': _commentController.text.trim(),
       },
     };
 
@@ -488,8 +495,10 @@ class _OrderScreenState extends State<OrderScreen> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: const Text(
-                        'Ajouter au panier 🍕',
+                      child: Text(
+                        widget.prefill?['editing'] == true
+                            ? 'Enregistrer la modification ✔'
+                            : 'Ajouter au panier 🍕',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
