@@ -75,6 +75,226 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Map<String, dynamic>> get _allPizzas => [..._pizzas, ..._surprisePizzas];
 
+  // ===== Accueil identique au web =====
+  List<Map<String, dynamic>> _orders = [];
+  String _firstName = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHome();
+  }
+
+  Future<void> _loadHome() async {
+    final me = await ApiService.getMe();
+    final result = await ApiService.getOrders();
+    if (!mounted) return;
+    setState(() {
+      if (me['success'] == true) {
+        _firstName = (me['data']['firstName'] ?? '').toString();
+      }
+      if (result['success'] == true) {
+        _orders = result['data'] as List<Map<String, dynamic>>;
+      }
+    });
+  }
+
+  void _reorder(Map<String, dynamic> order) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            OrderScreen(onOrder: _addSurpriseToCart, prefill: order),
+      ),
+    );
+  }
+
+  Widget _homeButton(String label, VoidCallback onTap, {bool outline = false}) {
+    return SizedBox(
+      width: double.infinity,
+      height: 46,
+      child: ElevatedButton(
+        onPressed: onTap,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: outline ? Colors.white : const Color(0xFFD32F2F),
+          foregroundColor: outline ? const Color(0xFFD32F2F) : Colors.white,
+          side: const BorderSide(color: Color(0xFFD32F2F), width: 2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+
+  Widget _homeCard(String photo, String tag, String title, List<Widget> body) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            children: [
+              Image.network(
+                'https://images.unsplash.com/$photo?auto=format&fit=crop&w=800&q=80',
+                height: 230,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox(height: 150),
+              ),
+              Positioned(
+                left: 10,
+                top: 10,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(tag,
+                      style: const TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                ...body,
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _homeContent() {
+    Map<String, dynamic>? fav;
+    for (final o in _orders) {
+      if (o['isFavorite'] == true) {
+        fav = o;
+        break;
+      }
+    }
+    final grey = TextStyle(fontSize: 13, color: Colors.grey[600]);
+
+    return [
+      Container(
+        padding: const EdgeInsets.all(20),
+        margin: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFFC62828), Color(0xFFFF7043)],
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text("🍕 Pizza Pete's • Fraîche & Artisanale",
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600)),
+            const SizedBox(height: 10),
+            Text('Bienvenue${_firstName.isEmpty ? '' : ', $_firstName'} !',
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            const Text(
+                'Prépare ta pizza sur mesure, recommande ta favorite en un clic ou laisse-toi tenter par une pizza surprise.',
+                style: TextStyle(color: Colors.white, fontSize: 13)),
+            const SizedBox(height: 14),
+            _homeButton('Commander maintenant 🍕', _openOrder),
+            const SizedBox(height: 10),
+            _homeButton('Surprise me 🎲', _openSurprise, outline: true),
+          ],
+        ),
+      ),
+      _homeCard('photo-1574071318508-1cdbab80d002', '🔥 Carte complète',
+          'Nouvelle Commande', [
+        Text(
+            'Choisis parmi nos recettes signatures, sélectionne ta taille, ta pâte et tes boissons.',
+            style: grey),
+        const SizedBox(height: 12),
+        _homeButton('Composer ma pizza →', _openOrder),
+      ]),
+      _homeCard('photo-1628840042765-356cda07504e', '❤️ Favorite',
+          'Ma Pizza Favorite', [
+        if (fav != null) ...[
+          Text('${fav['pizzaType']}',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('${fav['size']} • Pâte ${fav['crust']}', style: grey),
+          Text('${fav['totalPrice']} DT',
+              style: const TextStyle(
+                  color: Color(0xFFC62828), fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          _homeButton('Re-order my fave 🔁', _reorderFavorite),
+        ] else ...[
+          Text(
+              "Tu n'as pas encore enregistré de pizza favorite. Coche le cœur lors de ta prochaine commande !",
+              style: grey),
+          const SizedBox(height: 12),
+          _homeButton('Créer ma favorite', _openOrder, outline: true),
+        ],
+      ]),
+      _homeCard(
+          'photo-1513104890138-7c749659a591', '🎲 Aléatoire', 'Surprise me !', [
+        Text(
+            "Pas d'inspiration ? Génère automatiquement une pizza aléatoire (recette, taille, pâte et garnitures).",
+            style: grey),
+        const SizedBox(height: 12),
+        _homeButton('Générer une surprise 🎲', _openSurprise),
+      ]),
+      _homeCard('photo-1565299624946-b28f40a0ae38', '🕒 Historique',
+          'Commandes Récentes', [
+        if (_orders.isEmpty) ...[
+          Text('Aucune commande passée pour le moment.', style: grey),
+          const SizedBox(height: 12),
+          _homeButton('Passer ma 1ère commande', _openOrder, outline: true),
+        ] else ...[
+          for (final o in _orders.take(3))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('${o['qty']}x ${o['pizzaType']}',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('${o['size']} • ${o['totalPrice']} DT'),
+              trailing: IconButton(
+                icon: const Icon(Icons.replay),
+                color: const Color(0xFFC62828),
+                onPressed: () => _reorder(o),
+              ),
+            ),
+          _homeButton("Voir tout l'historique", _openHistory, outline: true),
+        ],
+      ]),
+    ];
+  }
+
   int get _totalItems => _cart.values.fold(0, (sum, qty) => sum + qty);
 
   double get _totalPrice {
@@ -203,6 +423,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     ).then((_) {
       if (mounted) setState(() {});
+      _loadHome();
     });
   }
 
@@ -341,190 +562,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                // ===== 1. BANNIÈRE PROMO =====
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFC62828), Color(0xFFFF7043)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFC62828).withOpacity(0.25),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Text(
-                                '🔥 Four à bois',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            const Text(
-                              'Chaudes & croustillantes\nchez toi en 30 min !',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                height: 1.25,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Text('🍕', style: TextStyle(fontSize: 48)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // ===== 1b. QUICK OPTIONS =====
-                Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: ElevatedButton.icon(
-                          onPressed: _openOrder,
-                          icon: const Text('🍕',
-                              style: TextStyle(fontSize: 18)),
-                          label: const Text(
-                            'Commander',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFC62828),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: SizedBox(
-                        height: 48,
-                        child: OutlinedButton.icon(
-                          onPressed: _openSurprise,
-                          icon: const Text('🎲',
-                              style: TextStyle(fontSize: 18)),
-                          label: const Text(
-                            'Surprise Me',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFC62828),
-                            backgroundColor: Colors.white,
-                            side: const BorderSide(color: Color(0xFFC62828)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: OutlinedButton.icon(
-                    onPressed: _reorderFavorite,
-                    icon: const Text('⭐', style: TextStyle(fontSize: 18)),
-                    label: const Text(
-                      'Re-order my fave',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFC62828),
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: Color(0xFFC62828)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // ===== 2. CATÉGORIES (FILTRES) =====
-                SizedBox(
-                  height: 38,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _categories.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final cat = _categories[index];
-                      final isSelected = cat == _selectedCategory;
-                      return ChoiceChip(
-                        label: Text(cat),
-                        selected: isSelected,
-                        onSelected: (_) {
-                          setState(() => _selectedCategory = cat);
-                        },
-                        selectedColor: const Color(0xFFC62828),
-                        backgroundColor: Colors.white,
-                        labelStyle: TextStyle(
-                          color: isSelected
-                              ? Colors.white
-                              : const Color(0xFF2D2D2D),
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          side: BorderSide(
-                            color: isSelected
-                                ? const Color(0xFFC62828)
-                                : Colors.grey[300]!,
-                          ),
-                        ),
-                        showCheckmark: false,
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // ===== 3. TITRE SECTION =====
-                const Text(
-                  'Nos Pizzas',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1A1A1A),
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // ===== 4. LISTE DES PIZZAS =====
-                ..._filteredPizzas.map((pizza) => _buildPizzaCard(pizza)),
+                ..._homeContent().map((w) => Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: w))),
               ],
             ),
           ),
