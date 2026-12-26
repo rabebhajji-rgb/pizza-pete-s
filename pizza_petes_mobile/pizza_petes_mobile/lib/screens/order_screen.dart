@@ -225,6 +225,99 @@ class _OrderScreenState extends State<OrderScreen> {
     Navigator.pop(context);
   }
 
+  // Cartes avec photo, comme sur le web
+  static const Map<String, List<String>> _details = {
+    'Neptune (Thon)': ['⭐ Best-seller', 'Sauce tomate, mozzarella, thon entier, oignons frais et olives noires.'],
+    '4 Saisons': ['🍀 Généreuse', 'Champignons frais, poivrons croquants, olives noires et jambon de dinde.'],
+    'Margherita': ['🧀 Classique', 'La classique : sauce tomate maison, double mozzarella fondante et origan.'],
+    'Pepperoni': ['🔥 Épicée', 'Tranches de pepperoni grillées, mozzarella filante et sauce tomate épicée.'],
+    'Poulet BBQ': ['🍗 Gourmande', 'Émincé de poulet mariné, oignons caramélisés, poivrons et touche fumée.'],
+    'Végétarienne': ['🥗 Fraîcheur', 'Un mélange coloré de légumes frais du marché sur une base mozzarella.'],
+  };
+
+  Widget _recipeCard(String name) {
+    final selected = _pizzaType == name;
+    final recipe = _recipes[name]!;
+    final price = (_sizes[_size] ?? 0) + (recipe['baseExtra'] as double);
+
+    return GestureDetector(
+      onTap: () => setState(() {
+        _pizzaType = name;
+        _selectedExtras.clear();
+      }),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFFFF0F0) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected ? _red : Colors.grey.shade300,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                Image.network(
+                  recipe['image'] as String,
+                  height: 140,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox(
+                    height: 140,
+                    child: Center(child: Text('🍕', style: TextStyle(fontSize: 40))),
+                  ),
+                ),
+                Positioned(
+                  left: 10,
+                  top: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(_details[name]![0],
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                if (selected)
+                  const Positioned(
+                    right: 10,
+                    top: 10,
+                    child: CircleAvatar(
+                      radius: 13,
+                      backgroundColor: _red,
+                      child: Icon(Icons.check, size: 16, color: Colors.white),
+                    ),
+                  ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text(_details[name]![1],
+                      style: TextStyle(fontSize: 12.5, color: Colors.grey[600])),
+                  const SizedBox(height: 8),
+                  Text('${_fmt(price)} DT  ($_size)',
+                      style: const TextStyle(color: _red, fontWeight: FontWeight.w800)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ---------- UI ----------
 
   @override
@@ -245,21 +338,12 @@ class _OrderScreenState extends State<OrderScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 _section(
-                  '1. Ta pizza',
+                  '1. Choisis ta Pizza',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: _recipes.keys
-                            .map((name) => _chip(
-                                  label: name,
-                                  selected: _pizzaType == name,
-                                  onTap: () =>
-                                      setState(() => _pizzaType = name),
-                                ))
-                            .toList(),
+                      Column(
+                        children: _recipes.keys.map(_recipeCard).toList(),
                       ),
                       const SizedBox(height: 14),
                       Row(
