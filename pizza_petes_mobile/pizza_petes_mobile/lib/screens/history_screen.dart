@@ -18,6 +18,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   bool _loading = true;
   String? _error;
   List<Map<String, dynamic>> _orders = [];
+  final Set<String> _done = {}; // commandes marquées "Reçue"
 
   @override
   void initState() {
@@ -128,6 +129,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return '${two(d.day)}/${two(d.month)}/${d.year}';
   }
 
+  // Même calcul que sur le web
+  String _status(Map<String, dynamic> order) {
+    if (_done.contains(order['_id']?.toString()) ||
+        order['status'] == 'Terminée') {
+      return '✅ Terminée';
+    }
+    final created = DateTime.tryParse(order['createdAt']?.toString() ?? '');
+    final minutes =
+        created == null ? 999 : DateTime.now().difference(created).inMinutes;
+    if (minutes < 10) return '🔥 En préparation';
+    if (minutes < 35) {
+      return order['method'] == 'Delivery'
+          ? '🛵 En livraison'
+          : '🛍️ Prête à emporter';
+    }
+    return '✅ Terminée';
+  }
+
   // Couleur de l'état selon le texte renvoyé par le backend
   Color _statusColor(String status) {
     final s = status.toLowerCase();
@@ -137,7 +156,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
         s.contains('livree')) {
       return Colors.green;
     }
-    if (s.contains('livraison') || s.contains('delivery')) {
+    if (s.contains('emporter') ||
+        s.contains('livraison') || s.contains('delivery')) {
       return Colors.blue;
     }
     return Colors.orange;
@@ -221,7 +241,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         : <String>[];
     final qty = order['qty'] ?? 1;
     final isFav = order['isFavorite'] == true;
-    final status = order['status']?.toString();
+    final status = _status(order);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -286,7 +306,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              if (status != null && status.isNotEmpty)
+              if (status.isNotEmpty)
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -310,6 +330,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ],
           ),
+          if (!status.contains('Terminée'))
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () =>
+                    setState(() => _done.add(order['_id'].toString())),
+                icon: const Icon(Icons.check, color: Colors.green),
+                label: const Text('Reçue',
+                    style: TextStyle(color: Colors.green)),
+              ),
+            ),
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
